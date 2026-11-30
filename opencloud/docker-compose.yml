@@ -1,0 +1,67 @@
+#
+# Ansible managed
+#
+
+# Labels for Traefik, Watchtower, and Autoheal
+#   (docker compose ignores fields that start with `x-`. So we can use them to
+#    define reusable fragments with `&anchors`. See:
+#    https://docs.docker.com/compose/compose-file/11-extension/ )
+x-labels: &base_labels
+      homepage.name: "opencloud"
+      homepage.href: "https://opencloud.kite-gila.work/"
+      com.centurylinklabs.watchtower.enable: "true"
+      autoheal: "true"
+      homepage.group: "Media"
+      homepage.description: "OpenCloud"
+      
+      homepage.icon: "opencloud"
+
+# Reusable default networks configuration to ensure container is part of both
+# the pangolin network and the default network of this compose file
+x-networks: &base_networks
+   
+  
+  pangolin_net:
+    aliases:
+      - opencloud
+      
+
+# The main Docker Compose file
+services:
+  opencloud:
+    image: opencloudeu/opencloud-rolling:latest
+    container_name: "opencloud"
+#    command: init
+    user: "1000:1002"
+    healthcheck:
+      test: timeout 10s bash -c ':> /dev/tcp/127.0.0.1/9200' || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 90s    
+    restart: on-failure:5
+#      ports:
+#        - "9200:9200"
+    environment:
+      IDM_CREATE_DEMO_USERS: false
+      IDM_ADMIN_PASSWORD: ${IDM_ADMIN_PASSWORD_ENV}
+      OC_URL: https://opencloud.kite-gila.work
+      OC_DOMAIN: opencloud.kite-gila.work
+      OC_SHARING_PUBLIC_SHARE_MUST_HAVE_PASSWORD: true #false instead of true to disable the password for public links.
+      OC_LOG_LEVEL: info
+      OC_INSECURE: false
+#      PROXY_HTTP_ADDR: 0.0.0.0:9200
+#      PROXY_TLS: true
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - "/volume1/docker/opencloud/data:/var/lib/opencloud:rw"
+      - "/volume1/docker/opencloud/config:/etc/opencloud:rw"
+    labels: *base_labels
+    networks: *base_networks      
+
+
+networks:
+  # Access the pangolin-network
+  pangolin_net:
+    name: pangolin
+    external: true
