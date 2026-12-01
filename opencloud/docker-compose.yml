@@ -13,8 +13,7 @@ x-labels: &base_labels
       autoheal: "true"
       homepage.group: "Media"
       homepage.description: "OpenCloud"
-      
-      homepage.icon: "opencloud"
+      homepage.icon: "sh-opencloud.svg"
 
 # Reusable default networks configuration to ensure container is part of both
 # the pangolin network and the default network of this compose file
