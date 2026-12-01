@@ -50,8 +50,49 @@ services:
       OC_SHARING_PUBLIC_SHARE_MUST_HAVE_PASSWORD: true #false instead of true to disable the password for public links.
       OC_LOG_LEVEL: info
       OC_INSECURE: false
-#      PROXY_HTTP_ADDR: 0.0.0.0:9200
-#      PROXY_TLS: true
+      OC_EXCLUDE_RUN_SERVICES: idp
+      PROXY_HTTP_ADDR: 0.0.0.0:9200
+      PROXY_TLS: false
+
+      # OIDC issuer
+      OC_OIDC_ISSUER: https://pocketid.zoonas.i234.me                 # https://id.example.com
+      PROXY_OIDC_ISSUER: https://pocketid.zoonas.i234.me
+      PROXY_OIDC_REWRITE_WELLKNOWN: "true"
+      PROXY_OIDC_ACCESS_TOKEN_VERIFY_METHOD: none
+      PROXY_OIDC_CLIENT_ID: ${POCKETID_WEB_CLIENT_ID_ENV}
+      # Web client
+      WEB_OIDC_CLIENT_ID: ${POCKETID_WEB_CLIENT_ID_ENV}
+      WEB_OIDC_AUTHORITY: https://pocketid.zoonas.i234.me
+      WEB_OIDC_METADATA_URL: "https://pocketid.zoonas.i234.me/.well-known/openid-configuration"
+      WEB_OIDC_RESPONSE_TYPE: code
+      WEB_OIDC_SCOPE: openid profile email groups
+      # Client IDs/scopes advertised via webfinger (compose-repo style)
+      WEBFINGER_WEB_OIDC_CLIENT_ID: ${POCKETID_WEB_CLIENT_ID_ENV}
+      WEBFINGER_WEB_OIDC_CLIENT_SCOPES: openid profile email groups
+      WEBFINGER_DESKTOP_OIDC_CLIENT_ID: OpenCloudDesktop
+      WEBFINGER_DESKTOP_OIDC_CLIENT_SCOPES: openid profile email groups offline_access
+      WEBFINGER_ANDROID_OIDC_CLIENT_ID: OpenCloudAndroid
+      WEBFINGER_ANDROID_OIDC_CLIENT_SCOPES: openid profile email groups offline_access
+      WEBFINGER_IOS_OIDC_CLIENT_ID: OpenCloudIOS
+      WEBFINGER_IOS_OIDC_CLIENT_SCOPES: openid profile email groups offline_access
+      # Auto-provisioning
+      PROXY_AUTOPROVISION_ACCOUNTS: "true"
+      PROXY_AUTOPROVISION_CLAIM_USERNAME: preferred_username
+      PROXY_AUTOPROVISION_CLAIM_EMAIL: email
+      PROXY_AUTOPROVISION_CLAIM_DISPLAYNAME: name
+      PROXY_AUTOPROVISION_CLAIM_GROUPS: groups
+      PROXY_USER_OIDC_CLAIM: preferred_username
+      PROXY_USER_CS3_CLAIM: username
+      # Roles from the custom claim on the Pocket ID groups
+      PROXY_ROLE_ASSIGNMENT_DRIVER: oidc
+      PROXY_ROLE_ASSIGNMENT_OIDC_CLAIM: opencloud_role
+      GRAPH_ASSIGN_DEFAULT_USER_ROLE: "false"
+      GRAPH_USERNAME_MATCH: none
+
+      # Allow Pocket ID in the CSP and make the account link point to it
+      PROXY_CSP_CONFIG_FILE_LOCATION: /etc/opencloud/csp.yaml
+      WEB_OPTION_ACCOUNT_EDIT_LINK_HREF: https://pocketid.zoonas.i234.me
+
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - "/volume1/docker/opencloud/data:/var/lib/opencloud:rw"
