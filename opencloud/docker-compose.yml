@@ -1,0 +1,115 @@
+#
+# Ansible managed
+#
+
+# Labels for Traefik, Watchtower, and Autoheal
+#   (docker compose ignores fields that start with `x-`. So we can use them to
+#    define reusable fragments with `&anchors`. See:
+#    https://docs.docker.com/compose/compose-file/11-extension/ )
+x-labels: &base_labels
+      traefik.enable: "true"
+      traefik.docker.network: "pangolin"
+      traefik.http.services.opencloud.loadbalancer.server.port: "9200"
+      traefik.http.routers.opencloud_web.EntryPoints: "web-secure"
+      traefik.http.routers.opencloud_web.rule: "Host(`cloud.parkhomes.ch`)"
+      homepage.name: "opencloud"
+      homepage.href: "https://cloud.parkhomes.ch/"
+      traefik.http.routers.opencloud_web.service: "opencloud"
+      traefik.http.routers.opencloud_web.tls: true
+# pangolin_resources: public or private
+      com.centurylinklabs.watchtower.enable: "true"
+      autoheal: "true"
+      homepage.group: "Media"
+      homepage.description: "Cloud local zoodesk"
+      homepage.icon: "sh-opencloud.svg"
+
+# Reusable default networks configuration to ensure container is part of both
+# the pangolin network and the default network of this compose file
+x-networks: &base_networks
+  pangolin_net:
+    aliases:
+      - opencloud
+
+# The main Docker Compose file
+services:
+  opencloud:
+    image: opencloudeu/opencloud-rolling:latest
+    container_name: "opencloud"
+#    command: init
+    user: "1000:989"
+    healthcheck:
+      test: timeout 10s bash -c ':> /dev/tcp/127.0.0.1/9200' || exit 1
+      interval: 40s
+      timeout: 5s
+      retries: 3
+      start_period: 90s    
+    restart: on-failure:5
+#      ports:
+#        - "9200:9200"
+    environment:
+      IDM_CREATE_DEMO_USERS: false
+      IDM_ADMIN_PASSWORD: ${IDM_ADMIN_PASSWORD_ENV}
+      OC_URL: https://cloud.parkhomes.ch
+      OC_DOMAIN: cloud.parkhomes.ch
+      OC_SHARING_PUBLIC_SHARE_MUST_HAVE_PASSWORD: true #false instead of true to disable the password for public links.
+      OC_LOG_LEVEL: info
+      OC_INSECURE: false
+      OC_EXCLUDE_RUN_SERVICES: idp
+      OC_DISABLE_VERSIONING: false
+      OC_ENABLE_OCM: true
+      GRAPH_INCLUDE_OCM_SHAREES: true
+      PROXY_HTTP_ADDR: 0.0.0.0:9200
+      PROXY_TLS: false
+
+      # OIDC issuer
+      OC_OIDC_ISSUER: https://pocketid.parkhomes.ch                 # https://id.example.com
+      PROXY_OIDC_ISSUER: https://pocketid.parkhomes.ch
+      PROXY_OIDC_REWRITE_WELLKNOWN: "true"
+      PROXY_OIDC_ACCESS_TOKEN_VERIFY_METHOD: none
+      PROXY_OIDC_CLIENT_ID: ${POCKETID_WEB_CLIENT_ID_ENV}
+      # Web client
+      WEB_OIDC_CLIENT_ID: ${POCKETID_WEB_CLIENT_ID_ENV}
+      WEB_OIDC_AUTHORITY: https://pocketid.parkhomes.ch
+      WEB_OIDC_METADATA_URL: "https://pocketid.parkhomes.ch/.well-known/openid-configuration"
+      WEB_OIDC_RESPONSE_TYPE: code
+      WEB_OIDC_SCOPE: openid profile email groups
+      # Client IDs/scopes advertised via webfinger (compose-repo style)
+      WEBFINGER_WEB_OIDC_CLIENT_ID: ${POCKETID_WEB_CLIENT_ID_ENV}
+      WEBFINGER_WEB_OIDC_CLIENT_SCOPES: openid profile email groups
+      WEBFINGER_DESKTOP_OIDC_CLIENT_ID: OpenCloudDesktop
+      WEBFINGER_DESKTOP_OIDC_CLIENT_SCOPES: openid profile email groups offline_access
+      WEBFINGER_ANDROID_OIDC_CLIENT_ID: OpenCloudAndroid
+      WEBFINGER_ANDROID_OIDC_CLIENT_SCOPES: openid profile email groups offline_access
+      WEBFINGER_IOS_OIDC_CLIENT_ID: OpenCloudIOS
+      WEBFINGER_IOS_OIDC_CLIENT_SCOPES: openid profile email groups offline_access
+      # Auto-provisioning
+      PROXY_AUTOPROVISION_ACCOUNTS: "true"
+      PROXY_AUTOPROVISION_CLAIM_USERNAME: preferred_username
+      PROXY_AUTOPROVISION_CLAIM_EMAIL: email
+      PROXY_AUTOPROVISION_CLAIM_DISPLAYNAME: name
+      PROXY_AUTOPROVISION_CLAIM_GROUPS: groups
+      PROXY_USER_OIDC_CLAIM: preferred_username
+      PROXY_USER_CS3_CLAIM: username
+      # Roles from the custom claim on the Pocket ID groups
+      PROXY_ROLE_ASSIGNMENT_DRIVER: oidc
+      PROXY_ROLE_ASSIGNMENT_OIDC_CLAIM: opencloud_role
+      GRAPH_ASSIGN_DEFAULT_USER_ROLE: "false"
+      GRAPH_USERNAME_MATCH: none
+
+      # Allow Pocket ID in the CSP and make the account link point to it
+      PROXY_CSP_CONFIG_FILE_LOCATION: /etc/opencloud/csp.yaml
+      WEB_OPTION_ACCOUNT_EDIT_LINK_HREF: https://pocketid.parkhomes.ch
+
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - "/opt/hawser-stacks/opencloud/data:/var/lib/opencloud:rw"
+      - "/opt/hawser-stacks/opencloud/config:/etc/opencloud:rw"
+    labels: *base_labels
+    networks: *base_networks      
+
+
+networks:
+# Access the pangolin-network
+  pangolin_net:
+    name: pangolin
+    external: true
