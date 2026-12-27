@@ -1,0 +1,58 @@
+#
+# Ansible managed
+#
+
+# Labels for Traefik and Autoheal
+#   (docker compose ignores fields that start with `x-`. So we can use them to
+#    define reusable fragments with `&anchors`. See:
+#    https://docs.docker.com/compose/compose-file/11-extension/ )
+x-labels: &base_labels
+      traefik.enable: "true"
+      traefik.docker.network: "pangolin"
+      traefik.http.services.prowlarr.loadbalancer.server.port: "9696"
+      traefik.http.routers.prowlarr_web.EntryPoints: "web-secure"
+      traefik.http.routers.prowlarr_web.rule: "Host(`prowlarr-zootac.parkhomes.ch`)"
+      homepage.name: "prowlarr"
+      homepage.href: "https://prowlarr-zootac.parkhomes.ch/"
+      traefik.http.routers.prowlarr_web.service: "prowlarr"
+      traefik.http.routers.prowlarr_web.tls: true
+# pangolin_resources: public or private
+      autoheal: "true"
+      homepage.group: "Services"
+      homepage.description: "indexer"
+      homepage.icon: "prowlarr"
+
+# Reusable default networks configuration to ensure container is part of both
+# the pangolin network and the default network of this compose file
+x-networks: &base_networks
+  pangolin_net:
+    aliases:
+      - prowlarr
+
+# The main Docker Compose file
+services:
+ prowlarr:
+    image: "ghcr.io/linuxserver/prowlarr:latest"
+    container_name: "prowlarr"
+    healthcheck:
+      test: curl -f http://localhost:9696/ || exit 1
+    restart: on-failure:5
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - "./config:/config:rw"
+    environment:
+      TZ: Europe/Zurich
+      PUID: 1000 
+      PGID: 989 
+#    ports:
+#      - 9696:9696
+    labels: *base_labels
+    networks: *base_networks      
+
+
+networks:
+# Access the pangolin-network
+  pangolin_net:
+    name: pangolin
+    external: true

@@ -1,0 +1,60 @@
+#
+# Ansible managed
+#
+
+# Labels for Traefik and Autoheal
+#   (docker compose ignores fields that start with `x-`. So we can use them to
+#    define reusable fragments with `&anchors`. See:
+#    https://docs.docker.com/compose/compose-file/11-extension/ )
+x-labels: &base_labels
+      traefik.enable: "true"
+      traefik.docker.network: "pangolin"
+      traefik.http.services.radarr.loadbalancer.server.port: "7878"
+      traefik.http.routers.radarr_web.EntryPoints: "web-secure"
+      traefik.http.routers.radarr_web.rule: "Host(`radarr-zootac.parkhomes.ch`)"
+      homepage.name: "radarr"
+      homepage.href: "https://radarr-zootac.parkhomes.ch/"
+      traefik.http.routers.radarr_web.service: "radarr"
+      traefik.http.routers.radarr_web.tls: true
+# pangolin_resources: public or private
+      autoheal: "true"
+      homepage.group: "Web"
+      homepage.description: "movies aggregator"
+      homepage.icon: "radarr"
+
+# Reusable default networks configuration to ensure container is part of both
+# the pangolin network and the default network of this compose file
+x-networks: &base_networks
+  pangolin_net:
+    aliases:
+      - radarr
+
+# The main Docker Compose file
+services:
+ radarr:
+    image: "ghcr.io/linuxserver/radarr:latest"
+    container_name: "radarr"
+    healthcheck:
+      test: curl -f http://localhost:7878/ || exit 1
+    restart: on-failure:5
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - "./config:/config:rw"
+      - "/volume2/downloads:/downloads:rw"
+      - "/volume2/opencloud/storage/users/users/a3c10df0-afff-4510-a15f-f2d5c8e8d877/media/video/movies:/movies:rw"
+    environment:
+      TZ: Europe/Zurich
+      PUID: 1000 
+      PGID: 989 
+#    ports:
+#      - 7878:7878
+    labels: *base_labels
+    networks: *base_networks      
+
+
+networks:
+# Access the pangolin-network
+  pangolin_net:
+    name: pangolin
+    external: true
