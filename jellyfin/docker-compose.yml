@@ -1,0 +1,76 @@
+#
+# Ansible managed
+#
+
+# Labels for Traefik and Autoheal
+#   (docker compose ignores fields that start with `x-`. So we can use them to
+#    define reusable fragments with `&anchors`. See:
+#    https://docs.docker.com/compose/compose-file/11-extension/ )
+x-labels: &base_labels
+      traefik.enable: "true"
+      traefik.docker.network: "pangolin"
+      traefik.http.services.jellyfin.loadbalancer.server.port: "8096"
+      traefik.http.routers.jellyfin_web.EntryPoints: "web-secure"
+      traefik.http.routers.jellyfin_web.rule: "Host(`jellyfin-zootac.parkhomes.ch`)"
+      homepage.name: "jellyfin"
+      homepage.href: "https://jellyfin-zootac.parkhomes.ch/"
+      traefik.http.routers.jellyfin_web.service: "jellyfin"
+      traefik.http.routers.jellyfin_web.tls: true
+# pangolin_resources: public or private
+      pangolin.private-resources.jellyfin.name: jellyfin
+      pangolin.private-resources.jellyfin.full-domain: jellyfin-zootac.parkhomes.ch
+      pangolin.private-resources.jellyfin.mode: http
+      pangolin.private-resources.jellyfin.scheme: https
+      pangolin.private-resources.jellyfin.destination: jellyfin
+      pangolin.private-resources.jellyfin.destination-port: 8096
+      autoheal: "true"
+      homepage.group: "Media"
+      homepage.description: "Jellyfin media server"
+      homepage.icon: "jellyfin"
+
+# Reusable default networks configuration to ensure container is part of both
+# the pangolin network and the default network of this compose file
+x-networks: &base_networks
+  pangolin_net:
+    aliases:
+      - jellyfin
+
+# The main Docker Compose file
+services:
+  jellyfin:
+    image: "jellyfin/jellyfin:latest"
+    container_name: "jellyfin"
+    user: 1000:989
+    mem_limit: 4g
+    cpu_shares: 1024
+    security_opt:
+      - no-new-privileges:true    
+    environment:
+      TZ: "Europe/Zurich"
+      DOMAIN_NAME: "jellyfin-zootac.parkhomes.ch"
+    healthcheck:
+      test: timeout 10s bash -c ':> /dev/tcp/127.0.0.1/8096' || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+#    ports:
+#      - 8096:8096          
+    volumes:
+      - "./config:/config:rw"
+      - "./cache:/cache:rw"
+      - "./logs:/logs:rw"
+      - "/volume2/opencloud/storage/users/users/a3c10df0-afff-4510-a15f-f2d5c8e8d877/media/video:/media:rw"
+      - "/volume2/opencloud/storage/users/users/a3c10df0-afff-4510-a15f-f2d5c8e8d877/media/music:/music:rw"
+    restart: on-failure:5
+    labels: *base_labels
+    networks: *base_networks
+
+
+
+
+networks:
+# Access the pangolin-network
+  pangolin_net:
+    name: pangolin
+    external: true
