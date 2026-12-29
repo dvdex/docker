@@ -1,0 +1,95 @@
+#
+# Ansible managed
+#
+
+# Labels for Traefik and Autoheal
+#   (docker compose ignores fields that start with `x-`. So we can use them to
+#    define reusable fragments with `&anchors`. See:
+#    https://docs.docker.com/compose/compose-file/11-extension/ )
+x-labels: &base_labels
+      traefik.enable: "true"
+      traefik.docker.network: "pangolin"
+      traefik.http.services.karakeep.loadbalancer.server.port: "3000"
+      traefik.http.routers.karakeep_web.EntryPoints: "web-secure"
+      traefik.http.routers.karakeep_web.rule: "Host(`karakeep-zootac.parkhomes.ch`)"
+      homepage.name: "karakeep"
+      homepage.href: "https://karakeep-zootac.parkhomes.ch/"
+      traefik.http.routers.karakeep_web.service: "karakeep"
+      traefik.http.routers.karakeep_web.tls: true
+# pangolin_resources: public or private
+      pangolin.private-resources.karakeep.name: karakeep
+      pangolin.private-resources.karakeep.full-domain: karakeep-zootac.parkhomes.ch
+      pangolin.private-resources.karakeep.mode: http
+      pangolin.private-resources.karakeep.scheme: https
+      pangolin.private-resources.karakeep.destination: karakeep
+      pangolin.private-resources.karakeep.destination-port: 3000
+      autoheal: "true"
+      homepage.group: "Services"
+      homepage.description: "bookmark everything app"
+      homepage.icon: "karakeep"
+
+# Reusable default networks configuration to ensure container is part of both
+# the pangolin network and the default network of this compose file
+x-networks: &base_networks
+  default:
+  pangolin_net:
+    aliases:
+      - karakeep
+
+# The main Docker Compose file
+services:
+  karakeep:
+    image: ghcr.io/karakeep-app/karakeep:latest
+    container_name: "karakeep"
+    user: "1000:989"
+    restart: on-failure:5
+#    ports:
+#      - 3000:3000
+    env_file:
+      - .env
+    environment:
+      TZ: Europe/Zurich
+      DISABLE_SIGNUPS: true
+      DB_WAL_MODE: true
+      MEILI_ADDR: http://meilisearch:7700
+      BROWSER_WEB_URL: http://chrome:9222
+      # OPENAI_API_KEY: ...
+    volumes:
+      # By default, the data is stored in a docker volume called "data".
+      # If you want to mount a custom directory, change the volume mapping to:
+      # - /path/to/your/directory:/data
+      - ./data:/data
+
+    labels: *base_labels
+    networks: *base_networks
+
+  chrome:
+    image: ghcr.io/karakeep-app/karakeep-chrome:release
+    container_name: karakeep-chrome
+    restart: on-failure:5
+    init: true
+    command:
+      - --disable-gpu
+      - --disable-dev-shm-usage
+      - --hide-scrollbars
+      - --disable-blink-features=AutomationControlled
+      - --window-size=1440,900
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.55.0
+    container_name: karakeep-meilisearch
+    restart: on-failure:5
+    env_file:
+      - .env
+    environment:
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - ./meilisearch:/meili_data
+
+
+
+networks:
+# Access the pangolin-network
+  pangolin_net:
+    name: pangolin
+    external: true
