@@ -2,7 +2,7 @@
 # Ansible managed
 #
 
-# Labels for Traefik, Watchtower, and Autoheal
+# Labels for Traefik and Autoheal
 #   (docker compose ignores fields that start with `x-`. So we can use them to
 #    define reusable fragments with `&anchors`. See:
 #    https://docs.docker.com/compose/compose-file/11-extension/ )
@@ -17,7 +17,6 @@ x-labels: &base_labels
       traefik.http.routers.grafana_web.service: "grafana"
       traefik.http.routers.grafana_web.tls: true
 # pangolin_resources: public or private
-      com.centurylinklabs.watchtower.enable: "true"
       autoheal: "true"
       homepage.group: "Services"
       homepage.description: "Grafana for TeslaMate"
@@ -45,7 +44,7 @@ services:
       - DATABASE_USER=${TM_DB_USER}
       - DATABASE_PASS=${TM_DB_PASS}
       - DATABASE_NAME=${TM_DB_NAME}
-      - DATABASE_HOST=postgres16
+      - DATABASE_HOST=postgres19
       - GRAFANA_PASSWD=${GRAFANA_PW}
       - GF_SECURITY_ADMIN_USER=${GRAFANA_USER}
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PW}
