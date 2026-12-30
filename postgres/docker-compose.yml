@@ -2,7 +2,7 @@
 # Ansible managed
 #
 
-# Labels for Traefik, Watchtower, and Autoheal
+# Labels for Traefik and Autoheal
 #   (docker compose ignores fields that start with `x-`. So we can use them to
 #    define reusable fragments with `&anchors`. See:
 #    https://docs.docker.com/compose/compose-file/11-extension/ )
@@ -17,7 +17,6 @@ x-labels: &base_labels
       traefik.http.routers.pgadmin_web.service: "pgadmin"
       traefik.http.routers.pgadmin_web.tls: true
 # pangolin_resources: public or private
-      com.centurylinklabs.watchtower.enable: "true"
       autoheal: "true"
       homepage.group: "Web"
       homepage.description: "Postgres administration web UI"
@@ -35,10 +34,10 @@ x-networks: &base_networks
 
 # The main Docker Compose file
 services:
-  postgres16:
-    container_name: postgres16
+  postgres19:
+    container_name: postgres19
     user: "1000:989"
-    image: postgres:16
+    image: postgres:19-trixie
     mem_limit: 1g
     cpu_shares: 768
     security_opt:
@@ -51,30 +50,7 @@ services:
     restart: on-failure:5
     volumes:
       - "./config/init.sql:/docker-entrypoint-initdb.d/init.sql"
-      - "./data:/var/lib/postgresql/data"
-    environment:
-      - "TZ=Europe/Zurich"
-      - "POSTGRES_USER=${POSTGRES_USER_ENV}"
-      - "POSTGRES_PASSWORD=${POSTGRES_PASSWORD_ENV}"   
-    networks: *base_networks
-
-  postgres18:
-    container_name: postgres18
-    user: "1000:989"
-    image: postgres:18
-    mem_limit: 1g
-    cpu_shares: 768
-    security_opt:
-      - no-new-privileges:true
-    healthcheck:
-      test: ["CMD", "pg_isready", "-q", "-d", "postgres", "-U", "basync"]
-      timeout: 45s
-      interval: 10s
-      retries: 10
-    restart: on-failure:5
-    volumes:
-      - "./config/init.sql:/docker-entrypoint-initdb.d/init.sql"
-      - "./postgresql:/var/lib/postgresql:rw"
+      - "./postgresql19:/var/lib/postgresql:rw"
     environment:
       - "TZ=Europe/Zurich"
       - "POSTGRES_USER=${POSTGRES_USER_ENV}"
