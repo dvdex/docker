@@ -2,7 +2,7 @@
 # Ansible managed
 #
 
-# Labels for Traefik, Watchtower, and Autoheal
+# Labels for Traefik and Autoheal
 #   (docker compose ignores fields that start with `x-`. So we can use them to
 #    define reusable fragments with `&anchors`. See:
 #    https://docs.docker.com/compose/compose-file/11-extension/ )
@@ -17,7 +17,6 @@ x-labels: &base_labels
       traefik.http.routers.pgbackweb_web.service: "pgbackweb"
       traefik.http.routers.pgbackweb_web.tls: true
 # pangolin_resources: public or private
-      com.centurylinklabs.watchtower.enable: "true"
       autoheal: "true"
       homepage.group: "Web"
       homepage.description: "Postgres backup web UI"
