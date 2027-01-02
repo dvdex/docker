@@ -30,29 +30,6 @@ x-networks: &base_networks
 
 # The main Docker Compose file
 services:
-  postgres16:
-    container_name: postgres16
-    user: "1001:989"
-    image: postgres:16
-    mem_limit: 1g
-    cpu_shares: 768
-    security_opt:
-      - no-new-privileges:true
-    healthcheck:
-      test: ["CMD", "pg_isready", "-q", "-d", "postgres", "-U", "basync"]
-      timeout: 45s
-      interval: 10s
-      retries: 10
-    restart: on-failure:5
-    volumes:
-      - "./config/init.sql:/docker-entrypoint-initdb.d/init.sql"
-      - "./data:/var/lib/postgresql/data"
-    environment:
-      - "TZ=Europe/Zurich"
-      - "POSTGRES_USER=${POSTGRES_USER_ENV}"
-      - "POSTGRES_PASSWORD=${POSTGRES_PASSWORD_ENV}"   
-    networks: *base_networks
-
   postgres18:
     container_name: postgres18
     user: "1001:989"
